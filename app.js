@@ -1,0 +1,114 @@
+(function(){
+var ua=navigator.userAgent;
+if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
+var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
+var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
+var ST={1:'재고',2:'판매',3:'정산완료'};
+var CSS="*{box-sizing:border-box}body{margin:0;font-family:Jost,'Noto Sans KR',sans-serif;color:#2b2724;background:#fff;-webkit-tap-highlight-color:transparent}"+
+".top{padding:22px 16px 12px;text-align:center;border-bottom:1px dashed #5d5650}.br{font-weight:500;letter-spacing:.38em;font-size:17px;margin-right:-.38em}.cl{letter-spacing:.3em;font-size:11px;margin-top:6px}"+
+".meta{display:flex;justify-content:center;gap:8px;font-size:12px;margin-top:10px;align-items:flex-end;letter-spacing:.15em}.meta .d{width:22px;border-bottom:2px dotted #5d5650;margin-bottom:4px}.meta b{letter-spacing:0}"+
+".pages{display:flex;border-bottom:1px solid #2b2724;position:sticky;top:0;background:#fff;z-index:4}.pages button{flex:1;font:inherit;font-size:11px;letter-spacing:.1em;padding:12px 0;border:0;background:#fff;color:#7a736a}.pages button.a{color:#111;font-weight:500;box-shadow:inset 0 -3px 0 #111}"+
+".tabs{display:flex;gap:6px;padding:12px 14px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{border:1px solid #2b2724;padding:6px 11px;font-size:10px;letter-spacing:.2em;white-space:nowrap;background:#fff;font-family:inherit;color:#2b2724}.tab.a{background:#111;color:#fff}"+
+".it{display:flex;gap:12px;padding:12px 16px;border-bottom:1px dotted #b9b2a8}.ph{width:68px;height:68px;flex:none;border:1px dashed #b9b2a8;display:flex;align-items:center;justify-content:center;font-size:8px;letter-spacing:.2em;color:#b9b2a8}.ph img{width:64px;height:64px;object-fit:contain}"+
+".in{flex:1;min-width:0}.nm{font-size:14px;font-weight:500}.sp{font-size:11px;color:#7a736a;margin:2px 0 8px}.cks{display:flex;gap:8px;flex-wrap:wrap}"+
+".ck{display:flex;align-items:center;gap:6px;border:1px solid #d6d1c7;padding:6px 9px;font-size:11px;color:#a39b90;background:#fff;font-family:inherit}.bx{width:18px;height:18px;border:1.4px solid #2b2724;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff}.ck.on{border-color:#111;color:#111;font-weight:500}.ck.on .bx{background:#111}"+
+".sub{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:12px;border-bottom:1px dotted #b9b2a8;background:#f4f2ee}.sub button{font:inherit;font-size:11px;border:1px solid #111;background:#fff;padding:5px 10px;color:#111}"+
+".empty,.msg{text-align:center;color:#a39b90;padding:40px 16px;font-size:13px}.msg{padding:70px 16px;letter-spacing:.2em;font-size:12px}"+
+".bar{position:fixed;left:0;right:0;bottom:0;background:#111;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:14px 16px calc(14px + env(safe-area-inset-bottom));font-size:12px;letter-spacing:.12em;z-index:5}"+
+".bar button{font:inherit;font-size:11px;letter-spacing:.15em;background:#fff;color:#111;border:0;padding:8px 12px}.bar .btns{display:flex;gap:6px}.bar button.ghost{background:#111;color:#fff;border:1px solid #fff}.bar button:disabled{opacity:.35}"+
+".modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}.modal .box{background:#fff;padding:22px;max-width:340px;width:100%;border:1px dashed #5d5650;font-size:13px;line-height:1.7}"+
+".modal .row{display:flex;justify-content:space-between;gap:10px}.modal .btns{display:flex;gap:8px;margin-top:16px}.modal .btns button{flex:1;font:inherit;padding:10px;border:1px solid #111;background:#fff;color:#111}.modal .btns .ok{background:#111;color:#fff}"+
+".modal .list{max-height:40vh;overflow:auto;margin:10px 0;border-top:1px dotted #b9b2a8;border-bottom:1px dotted #b9b2a8;padding:6px 0;font-size:12px}.modal .tot{font-weight:500}"+
+".foot{text-align:center;font-size:10px;letter-spacing:.3em;color:#a39b90;padding:18px 0 100px}.sync{position:absolute;top:8px;right:12px;font-size:10px;color:#b9b2a8;letter-spacing:.1em}"+
+"#g{position:fixed;left:0;right:0;bottom:0;background:#2b2724;color:#fff;padding:16px 16px calc(16px + env(safe-area-inset-bottom));font-size:15px;line-height:1.6;display:none;z-index:11}#g b{font-size:16px}#g button{font:inherit;border:0;padding:10px 18px;margin-top:8px}#g .x{position:absolute;right:8px;top:6px;background:none;color:#fff;font-size:24px;padding:4px 10px;margin:0}#g .i{background:#fff;color:#111;font-weight:600}";
+var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+var fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Noto+Sans+KR:wght@400;500&display=swap';document.head.appendChild(fl);
+document.body.innerHTML='<div class="top" style="position:relative"><span class="sync" id="sync"></span><div class="br">ATELIER DESRUES</div><div class="cl">CHECK LIST</div><div class="meta">CLIENT<span class="d"></span><b id="cname"></b></div></div>'+
+'<div class="pages"><button id="pg1">재고</button><button id="pg2">판매완료</button><button id="pg3">정산완료</button></div>'+
+'<div class="tabs" id="tabs"></div><div id="list"><div class="msg">LOADING</div></div><div class="foot">DESRUES-VINTAGE.COM</div><div class="bar" id="bar"></div>'+
+'<div class="modal" id="modal"><div class="box" id="mbox"></div></div><div id="g"><button class="x" id="gx">×</button><div id="gt"></div></div>';
+function $(i){return document.getElementById(i)}
+[1,2,3].forEach(function(p){$('pg'+p).onclick=function(){setPage(p)}});
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function won(n){return n.toLocaleString('ko-KR')+'원'}
+function md(s){if(!s)return'';var p=s.split('-');return (+p[1])+'/'+(+p[2])}
+function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function sync(t){$('sync').textContent=t||''}
+function setPage(p){page=p;cat='ALL';sel={};render();window.scrollTo(0,0)}
+function mine(){return D.items.filter(function(i){return i.client===client})}
+window.pick=function(id){if(sel[id])delete sel[id];else sel[id]=1;render()};
+window.setCat=function(c){cat=c;render()};
+function selected(){return mine().filter(function(i){return sel[i.id]&&i.status===ST[page]})}
+function sum(a){return a.reduce(function(s,i){return s+i.price},0)}
+function ph(i){return '<div class="ph">'+(photos[i.photo]?'<img src="'+photos[i.photo]+'">':'PHOTO')+'</div>'}
+function spec(i){return [i.metal,i.size,won(i.price)].filter(Boolean).join(' · ')}
+function box(i,on,label){return '<button class="ck '+(on?'on':'')+'" data-id="'+i.id+'" onclick="pick(this.dataset.id)"><span class="bx">'+(on?'✓':'')+'</span>'+label+'</button>'}
+function row(i,extra,label){var on=!!sel[i.id];return '<div class="it">'+ph(i)+'<div class="in"><div class="nm">'+i.name+'</div><div class="sp">'+spec(i)+extra+'</div><div class="cks">'+box(i,on,on?'선택됨':label)+'</div></div></div>'}
+function render(){
+ if(!D)return;
+ var cl=D.clients.filter(function(c){return c.code===client})[0];$('cname').textContent=cl?cl.name:'';
+ var all=mine();
+ [1,2,3].forEach(function(p){var b=$('pg'+p),n=all.filter(function(i){return i.status===ST[p]}).length;b.className=page===p?'a':'';b.textContent=['','재고 ','판매완료 ','정산완료 '][p]+n});
+ var its=all.filter(function(i){return i.status===ST[page]}),s=selected(),dis=s.length?'':'disabled',h='',bar='';
+ var cats=[];its.forEach(function(i){if(cats.indexOf(i.catEn)<0)cats.push(i.catEn)});
+ $('tabs').innerHTML=page===1?['ALL'].concat(cats).map(function(c){return '<button class="tab '+(c===cat?'a':'')+'" data-c="'+c+'" onclick="setCat(this.dataset.c)">'+c+'</button>'}).join(''):'';
+ if(page===1){
+  var show=its.filter(function(i){return cat==='ALL'||i.catEn===cat}),groups=[],by={};
+  show.forEach(function(i){if(!by[i.code]){by[i.code]=[];groups.push(i.code)}by[i.code].push(i)});
+  groups.forEach(function(code){var u=by[code],f=u[0];
+   h+='<div class="it">'+ph(f)+'<div class="in"><div class="nm">'+f.name+'</div><div class="sp">'+spec(f)+' · '+u.length+'점</div><div class="cks">'+u.map(function(i){return box(i,!!sel[i.id],sel[i.id]?'선택됨':'팔리면 선택')}).join('')+'</div></div></div>'});
+  if(!groups.length)h='<div class="empty">재고가 없어요</div>';
+  bar='<span>선택 '+s.length+'점 · '+won(sum(s))+'</span><button onclick="ask(1)" '+dis+'>판매완료</button>';
+ } else if(page===2){
+  its.sort(function(a,b){return a.sold<b.sold?-1:1});
+  var allOn=its.length&&its.every(function(i){return sel[i.id]});
+  if(its.length)h='<div class="sub"><span>판매완료 '+its.length+'점 · '+won(sum(its))+'</span><button onclick="selAll()">'+(allOn?'선택 해제':'전체 선택')+'</button></div>';
+  its.forEach(function(i){h+=row(i,' · 판매 '+md(i.sold),'선택')});
+  if(!its.length)h='<div class="empty">판매완료된 제품이 없어요</div>';
+  bar='<span>선택 '+s.length+'점 · 입금 '+won(Math.round(sum(s)*0.7))+'</span><span class="btns"><button class="ghost" onclick="ask(0)" '+dis+'>판매 취소</button><button onclick="ask(2)" '+dis+'>정산하기</button></span>';
+ } else {
+  var dates=[];its.forEach(function(i){if(dates.indexOf(i.settled)<0)dates.push(i.settled)});dates.sort().reverse();
+  dates.forEach(function(d){var u=its.filter(function(i){return i.settled===d}),amt=sum(u);
+   h+='<div class="sub"><span>'+d.replace(/-/g,'.')+' 정산 · '+u.length+'점</span><span>'+won(amt)+' · 입금 '+won(Math.round(amt*0.7))+'</span></div>';
+   u.forEach(function(i){h+=row(i,' · 판매 '+md(i.sold),'선택')})});
+  if(!dates.length)h='<div class="empty">아직 정산된 제품이 없어요</div>';
+  bar=s.length?'<span>선택 '+s.length+'점</span><button class="ghost" onclick="ask(3)">정산 취소</button>':'<span>정산완료 '+its.length+'점</span><span>'+won(sum(its))+'</span>';
+ }
+ $('list').innerHTML=h;$('bar').innerHTML=bar;
+}
+window.selAll=function(){var its=mine().filter(function(i){return i.status==='판매'});var on=its.every(function(i){return sel[i.id]});sel={};if(!on)its.forEach(function(i){sel[i.id]=1});render()};
+var ACT={1:['sell','판매완료로 옮길까요?','판매완료'],0:['unsell','판매를 취소하고 재고로 되돌릴까요?','판매 취소'],2:['settle','입금하신 제품을 정산할까요?','정산하기'],3:['unsettle','정산을 취소하고 판매완료로 되돌릴까요?','정산 취소']};
+window.ask=function(a){var s=selected();if(!s.length)return;var amt=sum(s),cl=D.clients.filter(function(c){return c.code===client})[0],t=ACT[a];
+ $('mbox').innerHTML='<b>'+cl.name+'</b><div style="margin-top:4px">'+t[1]+'</div><div class="list">'+s.map(function(i){return '<div class="row"><span>'+i.name+'</span><span>'+won(i.price)+'</span></div>'}).join('')+'</div><div class="row tot"><span>합계 '+s.length+'점</span><span>'+won(amt)+'</span></div>'+(a===2?'<div class="row tot"><span>입금액 (70%)</span><b>'+won(Math.round(amt*0.7))+'</b></div>':'')+'<div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="go('+a+')">'+t[2]+'</button></div>';
+ $('modal').style.display='flex'};
+window.closeM=function(){$('modal').style.display='none'};
+window.go=function(a){closeM();var s=selected(),ids=s.map(function(i){return i.id}),prev=s.map(function(i){return [i,i.status,i.sold,i.settled]}),d=today();
+ s.forEach(function(i){if(a===1){i.status='판매';i.sold=d}else if(a===0){i.status='재고';i.sold=''}else if(a===2){i.status='정산완료';i.settled=d}else{i.status='판매';i.settled=''}});sel={};render();
+ pending++;sync('저장 중…');
+ fetch(API,{method:'POST',body:JSON.stringify({k:K,ids:ids,action:ACT[a][0]})}).then(function(r){return r.json()}).then(function(j){
+  pending--;if(!j.ok)throw new Error(j.e);
+  j.r.forEach(function(x){var i=D.items.filter(function(y){return y.id===x.id})[0];if(i){i.status=x.status;i.sold=x.sold;i.settled=x.settled}});
+  ls('d_'+K,D);sync(pending?'저장 중…':'');render();
+ }).catch(function(){pending=Math.max(0,pending-1);prev.forEach(function(p){p[0].status=p[1];p[0].sold=p[2];p[0].settled=p[3]});sync('');render();alert('저장이 안 됐어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
+function load(){
+ var c=ls('d_'+K),pc=ls('p_'+K);if(pc)photos=pc;
+ if(c&&c.clients){D=c;client=D.clients[0].code;render();sync('새로고침 중…')}
+ fetch(API+'?api=data&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(j){
+  if(!j.ok)throw new Error(j.e);
+  if(!pending){D=j.d;client=D.clients[0].code;ls('d_'+K,D);render()}
+  sync('');
+  fetch(API+'?api=photos&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(j2){if(j2.ok){photos=j2.p;ls('p_'+K,photos);render()}}).catch(function(){});
+ }).catch(function(){sync('');if(!D)$('list').innerHTML='<div class="msg">연결이 안 돼요<br><br><button class="tab" onclick="location.reload()">다시 열기</button></div>'});
+}
+load();
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&D&&!pending)load()});
+var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iphone|ipad|ipod/i.test(ua),dp=null;
+function gshow(h){$('gt').innerHTML=h;$('g').style.display='block'}
+$('gx').onclick=function(){$('g').style.display='none'};
+window.ins=function(){if(dp){dp.prompt();dp.userChoice.then(function(){$('g').style.display='none'})}};
+if(!standalone){
+ if(ios)gshow('<b>홈 화면에 DESRUES 추가하기</b><br>① 아래쪽 <b>공유 버튼</b>(네모에 위 화살표)을 누르고<br>② <b>홈 화면에 추가</b>를 누르세요');
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;gshow('<b>홈 화면에 DESRUES 설치</b><br><button class="i" onclick="ins()">설치하기</button>')});
+ setTimeout(function(){if(!ios&&!dp)gshow('<b>홈 화면에 DESRUES 추가하기</b><br>오른쪽 위 <b>⋮</b> 메뉴 → <b>홈 화면에 추가</b>를 누르세요')},4000);
+}
+})();
