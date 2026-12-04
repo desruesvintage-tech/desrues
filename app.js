@@ -4,6 +4,7 @@ if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+enco
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료'};
+var moved=ls('m_'+K)||{};
 var CSS="*{box-sizing:border-box}body{margin:0;font-family:Jost,'Noto Sans KR',sans-serif;color:#2b2724;background:#fff;-webkit-tap-highlight-color:transparent}"+
 ".top{padding:22px 16px 12px;text-align:center;border-bottom:1px dashed #5d5650}.br{font-weight:500;letter-spacing:.38em;font-size:17px;margin-right:-.38em}.cl{letter-spacing:.3em;font-size:11px;margin-top:6px}"+
 ".meta{display:flex;justify-content:center;gap:8px;font-size:12px;margin-top:10px;align-items:flex-end;letter-spacing:.15em}.meta .d{width:22px;border-bottom:2px dotted #5d5650;margin-bottom:4px}.meta b{letter-spacing:0}"+
@@ -60,7 +61,7 @@ function render(){
   if(!groups.length)h='<div class="empty">재고가 없어요</div>';
   bar='<span>선택 '+s.length+'점 · '+won(sum(s))+'</span><button onclick="ask(1)" '+dis+'>판매완료</button>';
  } else if(page===2){
-  its.sort(function(a,b){return a.sold<b.sold?-1:1});
+  its.sort(function(a,b){return (moved[b.id]||0)-(moved[a.id]||0)||(a.sold<b.sold?1:a.sold>b.sold?-1:0)});
   var allOn=its.length&&its.every(function(i){return sel[i.id]});
   if(its.length)h='<div class="sub"><span>판매완료 '+its.length+'점 · '+won(sum(its))+'</span><button onclick="selAll()">'+(allOn?'선택 해제':'전체 선택')+'</button></div>';
   its.forEach(function(i){h+=row(i,' · 판매 '+md(i.sold),'선택')});
@@ -68,7 +69,7 @@ function render(){
   bar='<span>선택 '+s.length+'점 · 입금 '+won(Math.round(sum(s)*0.7))+'</span><span class="btns"><button class="ghost" onclick="ask(0)" '+dis+'>판매 취소</button><button onclick="ask(2)" '+dis+'>정산하기</button></span>';
  } else {
   var dates=[];its.forEach(function(i){if(dates.indexOf(i.settled)<0)dates.push(i.settled)});dates.sort().reverse();
-  dates.forEach(function(d){var u=its.filter(function(i){return i.settled===d}),amt=sum(u);
+  dates.forEach(function(d){var u=its.filter(function(i){return i.settled===d}).sort(function(a,b){return (moved[b.id]||0)-(moved[a.id]||0)}),amt=sum(u);
    h+='<div class="sub"><span>'+d.replace(/-/g,'.')+' 정산 · '+u.length+'점</span><span>'+won(amt)+' · 입금 '+won(Math.round(amt*0.7))+'</span></div>';
    u.forEach(function(i){h+=row(i,' · 판매 '+md(i.sold),'선택')})});
   if(!dates.length)h='<div class="empty">아직 정산된 제품이 없어요</div>';
@@ -83,7 +84,7 @@ window.ask=function(a){var s=selected();if(!s.length)return;var amt=sum(s),cl=D.
  $('modal').style.display='flex'};
 window.closeM=function(){$('modal').style.display='none'};
 window.go=function(a){closeM();var s=selected(),ids=s.map(function(i){return i.id}),prev=s.map(function(i){return [i,i.status,i.sold,i.settled]}),d=today();
- s.forEach(function(i){if(a===1){i.status='판매';i.sold=d}else if(a===0){i.status='재고';i.sold=''}else if(a===2){i.status='정산완료';i.settled=d}else{i.status='판매';i.settled=''}});sel={};if(a===1)page=2;else if(a===2)page=3;cat='ALL';render();window.scrollTo(0,0);
+ s.forEach(function(i){if(a===1){i.status='판매';i.sold=d}else if(a===0){i.status='재고';i.sold=''}else if(a===2){i.status='정산완료';i.settled=d}else{i.status='판매';i.settled=''}});if(a===1||a===2){var now=Date.now();s.forEach(function(i){moved[i.id]=now});ls('m_'+K,moved)}sel={};if(a===1)page=2;else if(a===2)page=3;cat='ALL';render();window.scrollTo(0,0);
  pending++;sync('저장 중…');
  fetch(API,{method:'POST',body:JSON.stringify({k:K,ids:ids,action:ACT[a][0]})}).then(function(r){return r.json()}).then(function(j){
   pending--;if(!j.ok)throw new Error(j.e);
