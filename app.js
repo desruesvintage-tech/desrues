@@ -83,7 +83,7 @@ window.ask=function(a){var s=selected();if(!s.length)return;var amt=sum(s),cl=D.
  $('modal').style.display='flex'};
 window.closeM=function(){$('modal').style.display='none'};
 window.go=function(a){closeM();var s=selected(),ids=s.map(function(i){return i.id}),prev=s.map(function(i){return [i,i.status,i.sold,i.settled]}),d=today();
- s.forEach(function(i){if(a===1){i.status='판매';i.sold=d}else if(a===0){i.status='재고';i.sold=''}else if(a===2){i.status='정산완료';i.settled=d}else{i.status='판매';i.settled=''}});sel={};render();
+ s.forEach(function(i){if(a===1){i.status='판매';i.sold=d}else if(a===0){i.status='재고';i.sold=''}else if(a===2){i.status='정산완료';i.settled=d}else{i.status='판매';i.settled=''}});sel={};if(a===1)page=2;else if(a===2)page=3;cat='ALL';render();window.scrollTo(0,0);
  pending++;sync('저장 중…');
  fetch(API,{method:'POST',body:JSON.stringify({k:K,ids:ids,action:ACT[a][0]})}).then(function(r){return r.json()}).then(function(j){
   pending--;if(!j.ok)throw new Error(j.e);
