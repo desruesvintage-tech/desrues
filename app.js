@@ -4,7 +4,7 @@ if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+enco
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료'};
-var moved=ls('m_'+K)||{};
+var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
 var CSS="*{box-sizing:border-box}body{margin:0;font-family:Jost,'Noto Sans KR',sans-serif;color:#2b2724;background:#fff;-webkit-tap-highlight-color:transparent}"+
 ".top{padding:22px 16px 12px;text-align:center;border-bottom:1px dashed #5d5650}.br{font-weight:500;letter-spacing:.38em;font-size:17px;margin-right:-.38em}.cl{letter-spacing:.3em;font-size:11px;margin-top:6px}"+
 ".meta{display:flex;justify-content:center;gap:8px;font-size:12px;margin-top:10px;align-items:flex-end;letter-spacing:.15em}.meta .d{width:22px;border-bottom:2px dotted #5d5650;margin-bottom:4px}.meta b{letter-spacing:0}"+
@@ -20,11 +20,11 @@ var CSS="*{box-sizing:border-box}body{margin:0;font-family:Jost,'Noto Sans KR',s
 ".modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}.modal .box{background:#fff;padding:22px;max-width:340px;width:100%;border:1px dashed #5d5650;font-size:13px;line-height:1.7}"+
 ".modal .row{display:flex;justify-content:space-between;gap:10px}.modal .btns{display:flex;gap:8px;margin-top:16px}.modal .btns button{flex:1;font:inherit;padding:10px;border:1px solid #111;background:#fff;color:#111}.modal .btns .ok{background:#111;color:#fff}"+
 ".modal .list{max-height:40vh;overflow:auto;margin:10px 0;border-top:1px dotted #b9b2a8;border-bottom:1px dotted #b9b2a8;padding:6px 0;font-size:12px}.modal .tot{font-weight:500}"+
-".foot{text-align:center;font-size:10px;letter-spacing:.3em;color:#a39b90;padding:18px 0 100px}.sync{position:absolute;top:8px;right:12px;font-size:10px;color:#b9b2a8;letter-spacing:.1em}"+
+".foot{text-align:center;font-size:10px;letter-spacing:.3em;color:#a39b90;padding:18px 0 100px}.clients{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap}.clients button{font:inherit;font-size:12px;border:1px solid #2b2724;background:#fff;color:#2b2724;padding:6px 12px}.clients button.a{background:#111;color:#fff;border-color:#111}.sync{position:absolute;top:8px;right:12px;font-size:10px;color:#b9b2a8;letter-spacing:.1em}"+
 "#g{position:fixed;left:0;right:0;bottom:0;background:#2b2724;color:#fff;padding:16px 16px calc(16px + env(safe-area-inset-bottom));font-size:15px;line-height:1.6;display:none;z-index:11}#g b{font-size:16px}#g button{font:inherit;border:0;padding:10px 18px;margin-top:8px}#g .x{position:absolute;right:8px;top:6px;background:none;color:#fff;font-size:24px;padding:4px 10px;margin:0}#g .i{background:#fff;color:#111;font-weight:600}";
 var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
 var fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Noto+Sans+KR:wght@400;500&display=swap';document.head.appendChild(fl);
-document.body.innerHTML='<div class="top" style="position:relative"><span class="sync" id="sync"></span><div class="br">ATELIER DESRUES</div><div class="cl">CHECK LIST</div><div class="meta">CLIENT<span class="d"></span><b id="cname"></b></div></div>'+
+document.body.innerHTML='<div class="top" style="position:relative"><span class="sync" id="sync"></span><div class="br">ATELIER DESRUES</div><div class="cl">CHECK LIST</div><div class="meta">CLIENT<span class="d"></span><b id="cname"></b></div><div class="clients" id="clients"></div></div>'+
 '<div class="pages"><button id="pg1">재고</button><button id="pg2">판매완료</button><button id="pg3">정산완료</button></div>'+
 '<div class="tabs" id="tabs"></div><div id="list"><div class="msg">LOADING</div></div><div class="foot">DESRUES-VINTAGE.COM</div><div class="bar" id="bar"></div>'+
 '<div class="modal" id="modal"><div class="box" id="mbox"></div></div><div id="g"><button class="x" id="gx">×</button><div id="gt"></div></div>';
@@ -36,6 +36,8 @@ function md(s){if(!s)return'';var p=s.split('-');return (+p[1])+'/'+(+p[2])}
 function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
 function sync(t){$('sync').textContent=t||''}
 function setPage(p){page=p;cat='ALL';sel={};render();window.scrollTo(0,0)}
+function pickClient(){if(!client||!D.clients.some(function(c){return c.code===client}))client=ls('c_'+K)||D.clients[0].code;if(!D.clients.some(function(c){return c.code===client}))client=D.clients[0].code}
+window.setClient=function(c){client=c;ls('c_'+K,c);cat='ALL';sel={};render();window.scrollTo(0,0)};
 function mine(){return D.items.filter(function(i){return i.client===client})}
 window.pick=function(id){if(sel[id])delete sel[id];else sel[id]=1;render()};
 window.setCat=function(c){cat=c;render()};
@@ -47,7 +49,7 @@ function box(i,on,label){return '<button class="ck '+(on?'on':'')+'" data-id="'+
 function row(i,extra,label){var on=!!sel[i.id];return '<div class="it">'+ph(i)+'<div class="in"><div class="nm">'+i.name+'</div><div class="sp">'+spec(i)+extra+'</div><div class="cks">'+box(i,on,on?'선택됨':label)+'</div></div></div>'}
 function render(){
  if(!D)return;
- var cl=D.clients.filter(function(c){return c.code===client})[0];$('cname').textContent=cl?cl.name:'';
+ var cl=D.clients.filter(function(c){return c.code===client})[0];$('cname').textContent=cl?cl.name:'';$('clients').innerHTML=D.clients.length>1?D.clients.map(function(c){return '<button class="'+(c.code===client?'a':'')+'" data-c="'+c.code+'" onclick="setClient(this.dataset.c)">'+c.name+'</button>'}).join(''):'';
  var all=mine();
  [1,2,3].forEach(function(p){var b=$('pg'+p),n=all.filter(function(i){return i.status===ST[p]}).length;b.className=page===p?'a':'';b.textContent=['','재고 ','판매완료 ','정산완료 '][p]+n});
  var its=all.filter(function(i){return i.status===ST[page]}),s=selected(),dis=s.length?'':'disabled',h='',bar='';
@@ -93,13 +95,13 @@ window.go=function(a){closeM();var s=selected(),ids=s.map(function(i){return i.i
  }).catch(function(){pending=Math.max(0,pending-1);prev.forEach(function(p){p[0].status=p[1];p[0].sold=p[2];p[0].settled=p[3]});sync('');render();alert('저장이 안 됐어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
 function load(){
  var c=ls('d_'+K),pc=ls('p_'+K);if(pc)photos=pc;
- if(c&&c.clients){D=c;client=D.clients[0].code;render();sync('새로고침 중…')}
+ if(c&&c.clients){D=c;pickClient();render();sync('새로고침 중…')}
  fetch(API+'?api=data&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(j){
   if(!j.ok)throw new Error(j.e);
-  if(!pending){D=j.d;client=D.clients[0].code;ls('d_'+K,D);render()}
+  if(!pending){D=j.d;pickClient();ls('d_'+K,D);render()}
   sync('');
   fetch(API+'?api=photos&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(j2){if(j2.ok){photos=j2.p;ls('p_'+K,photos);render()}}).catch(function(){});
- }).catch(function(){sync('');if(!D)$('list').innerHTML='<div class="msg">연결이 안 돼요<br><br><button class="tab" onclick="location.reload()">다시 열기</button></div>'});
+ }).catch(function(){sync('');if(!D)$('list').innerHTML='<div class="msg">연결이 안 돼요<br><br><button class="tab" onclick="location.reload()">다시 열기</button>'+(window.APPNAME?'<br><br><button class="tab" onclick="try{localStorage.removeItem(\'adminK\')}catch(e){}location.reload()">열쇠 다시 넣기</button>':'')+'</div>'});
 }
 load();
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&D&&!pending)load()});
@@ -108,8 +110,8 @@ function gshow(h){$('gt').innerHTML=h;$('g').style.display='block'}
 $('gx').onclick=function(){$('g').style.display='none'};
 window.ins=function(){if(dp){dp.prompt();dp.userChoice.then(function(){$('g').style.display='none'})}};
 if(!standalone){
- if(ios)gshow('<b>홈 화면에 DESRUES 추가하기</b><br>① 아래쪽 <b>공유 버튼</b>(네모에 위 화살표)을 누르고<br>② <b>홈 화면에 추가</b>를 누르세요');
- window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;gshow('<b>홈 화면에 DESRUES 설치</b><br><button class="i" onclick="ins()">설치하기</button>')});
- setTimeout(function(){if(!ios&&!dp)gshow('<b>홈 화면에 DESRUES 추가하기</b><br>오른쪽 위 <b>⋮</b> 메뉴 → <b>홈 화면에 추가</b>를 누르세요')},4000);
+ if(ios)gshow('<b>홈 화면에 '+APP+' 추가하기</b><br>① 아래쪽 <b>공유 버튼</b>(네모에 위 화살표)을 누르고<br>② <b>홈 화면에 추가</b>를 누르세요');
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;gshow('<b>홈 화면에 '+APP+' 설치</b><br><button class="i" onclick="ins()">설치하기</button>')});
+ setTimeout(function(){if(!ios&&!dp)gshow('<b>홈 화면에 '+APP+' 추가하기</b><br>오른쪽 위 <b>⋮</b> 메뉴 → <b>홈 화면에 추가</b>를 누르세요')},4000);
 }
 })();

@@ -1,0 +1,37 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DESRUES 관리자</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DESRUES 관리자">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1uikgtVWQJETi0flP3uQOaLzULdl7D5ep">
+<link rel="icon" href="https://lh3.googleusercontent.com/d/1jRWVJ1bHm8MIwEBD4Nt4Gq0pl_iDL2YC">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
+</head><body>
+<script>
+// 관리자 열쇠는 이 페이지에 적지 않아요. 사장님 휴대폰에서 처음 한 번 입력하면 그 폰에만 저장돼요.
+(function(){
+ window.APPNAME='DESRUES 관리자';
+ var k=null;
+ try{
+  var q=new URLSearchParams(location.search).get('k');
+  if(q){localStorage.setItem('adminK',q);history.replaceState(null,'',location.pathname)}
+  k=localStorage.getItem('adminK');
+ }catch(e){}
+ if(k){window.K=k;var s=document.createElement('script');s.src='../app.js?v=2';document.body.appendChild(s);return}
+ document.body.innerHTML='<div style="font-family:sans-serif;max-width:320px;margin:90px auto;padding:0 20px;text-align:center;color:#2b2724">'+
+  '<div style="letter-spacing:.38em;font-weight:500;font-size:17px">ATELIER DESRUES</div>'+
+  '<div style="letter-spacing:.3em;font-size:11px;margin:6px 0 34px">관리자</div>'+
+  '<div style="font-size:13px;margin-bottom:12px">관리자 열쇠를 한 번만 넣어 주세요</div>'+
+  '<input id="kk" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font-size:16px;padding:12px;border:1px solid #2b2724;text-align:center">'+
+  '<button id="ok" style="width:100%;margin-top:10px;font-size:14px;padding:12px;background:#111;color:#fff;border:0">시작하기</button></div>';
+ document.getElementById('ok').onclick=function(){
+  var v=document.getElementById('kk').value.trim();if(!v)return;
+  try{localStorage.setItem('adminK',v)}catch(e){}
+  location.reload();
+ };
+})();
+</script>
+</body></html>
