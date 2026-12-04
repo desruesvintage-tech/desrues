@@ -9,7 +9,7 @@ var CSS="*{box-sizing:border-box}body{margin:0;font-family:Jost,'Noto Sans KR',s
 ".top{padding:22px 16px 12px;text-align:center;border-bottom:1px dashed #5d5650}.br{font-weight:500;letter-spacing:.38em;font-size:17px;margin-right:-.38em}.cl{letter-spacing:.3em;font-size:11px;margin-top:6px}"+
 ".meta{display:flex;justify-content:center;gap:8px;font-size:12px;margin-top:10px;align-items:flex-end;letter-spacing:.15em}.meta .d{width:22px;border-bottom:2px dotted #5d5650;margin-bottom:4px}.meta b{letter-spacing:0}"+
 ".pages{display:flex;border-bottom:1px solid #2b2724;position:sticky;top:0;background:#fff;z-index:4}.pages button{flex:1;font:inherit;font-size:11px;letter-spacing:.1em;padding:12px 0;border:0;background:#fff;color:#7a736a}.pages button.a{color:#111;font-weight:500;box-shadow:inset 0 -3px 0 #111}"+
-".tabs{display:flex;gap:6px;padding:12px 14px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{border:1px solid #2b2724;padding:6px 11px;font-size:10px;letter-spacing:.2em;white-space:nowrap;background:#fff;font-family:inherit;color:#2b2724}.tab.a{background:#111;color:#fff}"+
+".tabs{display:flex;gap:6px;padding:12px 14px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{border:1px solid #2b2724;padding:6px 11px;font-size:10px;letter-spacing:.2em;white-space:nowrap;background:#fff;font-family:inherit;color:#2b2724}.tab.a{background:#111;color:#fff}.tab .n{display:block;font-size:10px;letter-spacing:0;margin-top:3px}"+
 ".it{display:flex;gap:12px;padding:12px 16px;border-bottom:1px dotted #b9b2a8}.ph{width:68px;height:68px;flex:none;border:1px dashed #b9b2a8;display:flex;align-items:center;justify-content:center;font-size:8px;letter-spacing:.2em;color:#b9b2a8}.ph img{width:64px;height:64px;object-fit:contain}"+
 ".in{flex:1;min-width:0}.nm{font-size:14px;font-weight:500}.sp{font-size:11px;color:#7a736a;margin:2px 0 8px}.cks{display:flex;gap:8px;flex-wrap:wrap}"+
 ".ck{display:flex;align-items:center;gap:6px;border:1px solid #d6d1c7;padding:6px 9px;font-size:11px;color:#a39b90;background:#fff;font-family:inherit}.bx{width:18px;height:18px;border:1.4px solid #2b2724;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff}.ck.on{border-color:#111;color:#111;font-weight:500}.ck.on .bx{background:#111}"+
@@ -52,7 +52,7 @@ function render(){
  [1,2,3].forEach(function(p){var b=$('pg'+p),n=all.filter(function(i){return i.status===ST[p]}).length;b.className=page===p?'a':'';b.textContent=['','재고 ','판매완료 ','정산완료 '][p]+n});
  var its=all.filter(function(i){return i.status===ST[page]}),s=selected(),dis=s.length?'':'disabled',h='',bar='';
  var cats=[];its.forEach(function(i){if(cats.indexOf(i.catEn)<0)cats.push(i.catEn)});
- $('tabs').innerHTML=page===1?['ALL'].concat(cats).map(function(c){return '<button class="tab '+(c===cat?'a':'')+'" data-c="'+c+'" onclick="setCat(this.dataset.c)">'+c+'</button>'}).join(''):'';
+ $('tabs').innerHTML=page===1?['ALL'].concat(cats).map(function(c){return '<button class="tab '+(c===cat?'a':'')+'" data-c="'+c+'" onclick="setCat(this.dataset.c)">'+c+'<span class="n">'+(c==='ALL'?its.length:its.filter(function(i){return i.catEn===c}).length)+'점</span></button>'}).join(''):'';
  if(page===1){
   var show=its.filter(function(i){return cat==='ALL'||i.catEn===cat}),groups=[],by={};
   show.forEach(function(i){if(!by[i.code]){by[i.code]=[];groups.push(i.code)}by[i.code].push(i)});
