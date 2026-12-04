@@ -1,0 +1,21 @@
+{
+  "name": "DESRUES",
+  "short_name": "DESRUES",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "https://lh3.googleusercontent.com/d/1jRWVJ1bHm8MIwEBD4Nt4Gq0pl_iDL2YC",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://lh3.googleusercontent.com/d/1DAR2umcoKDo_HYRkQT9C-4i9WkNgOUtT",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
