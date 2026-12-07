@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=3,alive=true;
+var APPV=4,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -96,9 +96,9 @@ var pcat='ALL',pq=null;
 window.openPk=function(){pcat='ALL';rpk();$('pk').style.display='flex'};
 window.closePk=function(){$('pk').style.display='none'};
 window.setPcat=function(c){pcat=c;rpk();$('pkb').scrollTop=0};
-function rpk(){var cs=D.catalog||[],cats=[];cs.forEach(function(c){if(cats.indexOf(c.catEn)<0)cats.push(c.catEn)});
+function rpk(){var cs=(D.catalog||[]).filter(function(c){return (c.cl||[]).indexOf(client)>=0}),cats=[];cs.forEach(function(c){if(cats.indexOf(c.catEn)<0)cats.push(c.catEn)});
  $('pkt').innerHTML=['ALL'].concat(cats).map(function(c){return '<button class="tab '+(c===pcat?'a':'')+'" data-c="'+c+'" onclick="setPcat(this.dataset.c)">'+c+'</button>'}).join('');
- $('pkb').innerHTML=cs.filter(function(c){return pcat==='ALL'||c.catEn===pcat}).map(function(c){return '<div class="it" data-c="'+c.code+'" onclick="pickProd(this.dataset.c)">'+ph(c)+'<div class="in"><div class="nm">'+c.name+'</div><div class="sp">'+spec(c)+'</div></div></div>'}).join('')||'<div class="empty">제품 목록이 없어요</div>'}
+ $('pkb').innerHTML=cs.filter(function(c){return pcat==='ALL'||c.catEn===pcat}).map(function(c){return '<div class="it" data-c="'+c.code+'" onclick="pickProd(this.dataset.c)">'+ph(c)+'<div class="in"><div class="nm">'+c.name+'</div><div class="sp">'+spec(c)+'</div></div></div>'}).join('')||'<div class="empty">이 거래처에 납품한 제품이 없어요</div>'}
 window.pickProd=function(code){var c=(D.catalog||[]).filter(function(x){return x.code===code})[0];if(!c)return;pq={c:c,n:1};rq()};
 function rq(){var c=pq.c;$('mbox').innerHTML='<b>예약하기</b><div style="display:flex;gap:12px;margin-top:10px">'+ph(c)+'<div><div class="nm">'+c.name+'</div><div class="sp">'+spec(c)+'</div></div></div><div class="qty"><button onclick="setQ(-1)">−</button><b>'+pq.n+'</b><button onclick="setQ(1)">+</button></div><div class="row tot"><span>수량 '+pq.n+'개</span><span>'+won(c.price*pq.n)+'</span></div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="placeOrd()">예약하기</button></div>';$('modal').style.display='flex'}
 window.setQ=function(d){pq.n=Math.max(1,Math.min(99,pq.n+d));rq()};
