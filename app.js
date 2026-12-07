@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=8,alive=true;
+var APPV=9,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -104,10 +104,11 @@ function rpk(){var cs=(D.catalog||[]).filter(function(c){return (c.cl||[]).index
  $('pkb').innerHTML=cs.filter(function(c){return pcat==='ALL'||c.catEn===pcat}).map(function(c){return '<div class="it" data-c="'+c.code+'" onclick="pickProd(this.dataset.c)">'+ph(c)+'<div class="in"><div class="nm">'+c.name+'</div><div class="sp">'+spec(c)+'</div></div></div>'}).join('')||'<div class="empty">이 거래처에 납품한 제품이 없어요</div>'}
 window.pickProd=function(code){var c=(D.catalog||[]).filter(function(x){return x.code===code})[0];if(!c)return;pq={c:c,n:1};rq()};
 function rq(){var c=pq.c;$('mbox').innerHTML='<b>예약하기</b><div style="display:flex;gap:12px;margin-top:10px">'+ph(c)+'<div><div class="nm">'+c.name+'</div><div class="sp">'+spec(c)+'</div></div></div><div class="qty"><button onclick="setQ(-1)">−</button><b>'+pq.n+'</b><button onclick="setQ(1)">+</button></div><div class="row tot"><span>수량 '+pq.n+'개</span><span>'+won(c.price*pq.n)+'</span></div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="placeOrd()">예약하기</button></div>';$('modal').style.display='flex'}
+function gotOrd(t,o){D.orders=D.orders.map(function(x){return x.id===t.id?o:x});document.querySelectorAll('.ck[data-id="'+t.id+'"]').forEach(function(b){b.setAttribute('data-id',o.id);b.lastChild.textContent='선택'});ls('d_'+K,D);sync(pending?'저장 중…':'')}
 window.setQ=function(d){pq.n=Math.max(1,Math.min(99,pq.n+d));rq()};
 window.placeOrd=function(){var c=pq.c,n=pq.n,tmp={id:'tmp'+Date.now(),client:client,cat:c.cat,catEn:c.catEn,code:c.code,name:c.name,metal:c.metal,size:c.size,price:c.price,photo:c.photo,qty:n,status:'예약',ordered:today(),delivered:''};
  D.orders=(D.orders||[]).concat([tmp]);closeM();closePk();page=4;sel={};render();window.scrollTo(0,0);sync('저장 중…');pending++;
- fetch(API,{method:'POST',body:JSON.stringify({k:K,action:'order',code:c.code,qty:n,client:client})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);setOrders(j.d)})
+ fetch(API,{method:'POST',body:JSON.stringify({k:K,action:'order',code:c.code,qty:n,client:client})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);if(j.d.order)gotOrd(tmp,j.d.order);else setOrders(j.d)})
  .catch(function(){pending=Math.max(0,pending-1);D.orders=D.orders.filter(function(o){return o.id!==tmp.id});sync('');render();alert('예약이 저장되지 않았어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
 window.askOrd=function(a){var so=myOrders().filter(function(o){return o.status===(a===2?'납품완료':'예약')&&sel[o.id]});if(!so.length)return;var cl=D.clients.filter(function(c){return c.code===client})[0];
  $('mbox').innerHTML='<b>'+cl.name+'</b><div style="margin-top:4px">'+(a===2?'납품완료를 취소할까요? 다시 예약으로 돌아가고, 재고에 넣었던 제품은 재고에서 빠져요.':a?'납품완료로 처리할까요? 예약주문 탭 아래 \'납품 완료된 예약\'으로 옮겨져요.':'예약을 취소할까요?')+'</div><div class="list">'+so.map(function(o){return '<div class="row"><span>'+o.name+'</span><span>'+o.qty+'개</span></div>'}).join('')+'</div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="'+(a===1?'askStock()':'goOrd('+a+')')+'">'+(a===2?'납품 취소':a?'납품완료':'예약 취소')+'</button></div>';$('modal').style.display='flex'};
