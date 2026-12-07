@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=4,alive=true;
+var APPV=5,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -107,7 +107,7 @@ window.placeOrd=function(){var c=pq.c,n=pq.n,tmp={id:'tmp'+Date.now(),client:cli
  fetch(API,{method:'POST',body:JSON.stringify({k:K,action:'order',code:c.code,qty:n,client:client})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);D=j.d;pickClient();ls('d_'+K,D);sync('');render();window.scrollTo(0,0)})
  .catch(function(){pending=Math.max(0,pending-1);D.orders=D.orders.filter(function(o){return o.id!==tmp.id});sync('');render();alert('예약이 저장되지 않았어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
 window.askOrd=function(a){var so=myOrders().filter(function(o){return o.status==='예약'&&sel[o.id]});if(!so.length)return;var cl=D.clients.filter(function(c){return c.code===client})[0];
- $('mbox').innerHTML='<b>'+cl.name+'</b><div style="margin-top:4px">'+(a?'납품완료로 처리할까요? 판매완료 페이지로 들어가요.':'예약을 취소할까요?')+'</div><div class="list">'+so.map(function(o){return '<div class="row"><span>'+o.name+'</span><span>'+o.qty+'개</span></div>'}).join('')+'</div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="goOrd('+a+')">'+(a?'납품완료':'예약 취소')+'</button></div>';$('modal').style.display='flex'};
+ $('mbox').innerHTML='<b>'+cl.name+'</b><div style="margin-top:4px">'+(a?'납품완료로 처리할까요? 예약주문 탭 아래 \'납품 완료된 예약\'으로 옮겨져요.':'예약을 취소할까요?')+'</div><div class="list">'+so.map(function(o){return '<div class="row"><span>'+o.name+'</span><span>'+o.qty+'개</span></div>'}).join('')+'</div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="goOrd('+a+')">'+(a?'납품완료':'예약 취소')+'</button></div>';$('modal').style.display='flex'};
 window.goOrd=function(a){closeM();var so=myOrders().filter(function(o){return o.status==='예약'&&sel[o.id]}),ids=so.map(function(o){return o.id});so.forEach(function(o){o.status=a?'납품완료':'취소';if(a)o.delivered=today()});sel={};render();sync('저장 중…');pending++;
  fetch(API,{method:'POST',body:JSON.stringify({k:K,ids:ids,action:a?'deliver':'cancelOrder'})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);D=j.d;pickClient();ls('d_'+K,D);sync('');render()})
  .catch(function(){pending=Math.max(0,pending-1);so.forEach(function(o){o.status='예약';o.delivered=''});sync('');render();alert('저장이 안 됐어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
