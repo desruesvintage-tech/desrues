@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=5,alive=true;
+var APPV=6,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -91,6 +91,8 @@ function render(){
  }
  $('list').innerHTML=h;$('bar').innerHTML=bar;
 }
+function osig(){return myOrders().map(function(o){return o.code+'|'+o.qty+'|'+o.status+'|'+o.ordered}).sort().join(',')}
+function setOrders(d){var before=osig();if(d.items){D=d;pickClient()}else D.orders=d.orders;ls('d_'+K,D);sync(pending?'저장 중…':'');if(osig()!==before)render()}
 function myOrders(){return (D.orders||[]).filter(function(o){return o.client===client})}
 var pcat='ALL',pq=null;
 window.openPk=function(){pcat='ALL';rpk();$('pk').style.display='flex'};
@@ -104,12 +106,12 @@ function rq(){var c=pq.c;$('mbox').innerHTML='<b>예약하기</b><div style="dis
 window.setQ=function(d){pq.n=Math.max(1,Math.min(99,pq.n+d));rq()};
 window.placeOrd=function(){var c=pq.c,n=pq.n,tmp={id:'tmp'+Date.now(),client:client,cat:c.cat,catEn:c.catEn,code:c.code,name:c.name,metal:c.metal,size:c.size,price:c.price,photo:c.photo,qty:n,status:'예약',ordered:today(),delivered:''};
  D.orders=(D.orders||[]).concat([tmp]);closeM();closePk();page=4;sel={};render();window.scrollTo(0,0);sync('저장 중…');pending++;
- fetch(API,{method:'POST',body:JSON.stringify({k:K,action:'order',code:c.code,qty:n,client:client})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);D=j.d;pickClient();ls('d_'+K,D);sync('');render();window.scrollTo(0,0)})
+ fetch(API,{method:'POST',body:JSON.stringify({k:K,action:'order',code:c.code,qty:n,client:client})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);setOrders(j.d)})
  .catch(function(){pending=Math.max(0,pending-1);D.orders=D.orders.filter(function(o){return o.id!==tmp.id});sync('');render();alert('예약이 저장되지 않았어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
 window.askOrd=function(a){var so=myOrders().filter(function(o){return o.status==='예약'&&sel[o.id]});if(!so.length)return;var cl=D.clients.filter(function(c){return c.code===client})[0];
  $('mbox').innerHTML='<b>'+cl.name+'</b><div style="margin-top:4px">'+(a?'납품완료로 처리할까요? 예약주문 탭 아래 \'납품 완료된 예약\'으로 옮겨져요.':'예약을 취소할까요?')+'</div><div class="list">'+so.map(function(o){return '<div class="row"><span>'+o.name+'</span><span>'+o.qty+'개</span></div>'}).join('')+'</div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="goOrd('+a+')">'+(a?'납품완료':'예약 취소')+'</button></div>';$('modal').style.display='flex'};
 window.goOrd=function(a){closeM();var so=myOrders().filter(function(o){return o.status==='예약'&&sel[o.id]}),ids=so.map(function(o){return o.id});so.forEach(function(o){o.status=a?'납품완료':'취소';if(a)o.delivered=today()});sel={};render();sync('저장 중…');pending++;
- fetch(API,{method:'POST',body:JSON.stringify({k:K,ids:ids,action:a?'deliver':'cancelOrder'})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);D=j.d;pickClient();ls('d_'+K,D);sync('');render()})
+ fetch(API,{method:'POST',body:JSON.stringify({k:K,ids:ids,action:a?'deliver':'cancelOrder'})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);setOrders(j.d)})
  .catch(function(){pending=Math.max(0,pending-1);so.forEach(function(o){o.status='예약';o.delivered=''});sync('');render();alert('저장이 안 됐어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
 window.selAll=function(){var its=mine().filter(function(i){return i.status==='판매'});var on=its.every(function(i){return sel[i.id]});sel={};if(!on)its.forEach(function(i){sel[i.id]=1});render()};
 var ACT={1:['sell','판매완료로 옮길까요?','판매완료'],0:['unsell','판매를 취소하고 재고로 되돌릴까요?','판매 취소'],2:['settle','입금하신 제품을 정산할까요?','정산하기'],3:['unsettle','정산을 취소하고 판매완료로 되돌릴까요?','정산 취소']};
