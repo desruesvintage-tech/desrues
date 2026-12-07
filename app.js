@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=9,alive=true;
+var APPV=10,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -12,7 +12,7 @@ var CSS="*{box-sizing:border-box}body{margin:0;font-family:Jost,'Noto Sans KR',s
 ".pages{display:flex;border-bottom:1px solid #2b2724;position:sticky;top:0;background:#fff;z-index:4}.pages button{flex:1;font:inherit;font-size:11px;letter-spacing:.1em;padding:12px 0;border:0;background:#fff;color:#7a736a}.pages button.a{color:#111;font-weight:500;box-shadow:inset 0 -3px 0 #111}"+
 ".tabs{display:flex;gap:6px;padding:12px 14px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{border:1px solid #2b2724;padding:6px 11px;font-size:10px;letter-spacing:.2em;white-space:nowrap;background:#fff;font-family:inherit;color:#2b2724}.tab.a{background:#111;color:#fff}.tab .n{display:block;font-size:10px;letter-spacing:0;margin-top:3px}"+
 ".it{display:flex;gap:12px;padding:12px 16px;border-bottom:1px dotted #b9b2a8}.ph{width:68px;height:68px;flex:none;border:1px dashed #b9b2a8;display:flex;align-items:center;justify-content:center;font-size:8px;letter-spacing:.2em;color:#b9b2a8}.ph img{width:64px;height:64px;object-fit:contain}"+
-".in{flex:1;min-width:0}.nm{font-size:14px;font-weight:500}.sp{font-size:11px;color:#7a736a;margin:2px 0 8px}.cks{display:flex;gap:8px;flex-wrap:wrap}"+
+".in{flex:1;min-width:0}.nm{font-size:14px;font-weight:500}.sp{font-size:11px;color:#7a736a;margin:2px 0 8px}.cks{display:flex;gap:8px;flex-wrap:wrap}.ck.wait{opacity:.35}"+
 ".ck{display:flex;align-items:center;gap:6px;border:1px solid #d6d1c7;padding:6px 9px;font-size:11px;color:#a39b90;background:#fff;font-family:inherit}.bx{width:18px;height:18px;border:1.4px solid #2b2724;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff}.ck.on{border-color:#111;color:#111;font-weight:500}.ck.on .bx{background:#111}"+
 ".sub{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:12px;border-bottom:1px dotted #b9b2a8;background:#f4f2ee}.sub button{font:inherit;font-size:11px;border:1px solid #111;background:#fff;padding:5px 10px;color:#111}"+
 ".empty,.msg{text-align:center;color:#a39b90;padding:40px 16px;font-size:13px}.msg{padding:70px 16px;letter-spacing:.2em;font-size:12px}"+
@@ -76,7 +76,7 @@ function render(barOnly){
   var so=wait.filter(function(o){return sel[o.id]}),od=so.length?'':'disabled';
   h='<div class="sub"><span>예약 '+wait.length+'건 · '+wait.reduce(function(a,o){return a+o.qty},0)+'점</span><button onclick="openPk()">+ 예약하기</button></div>';
   wait.slice().sort(function(a,b){return a.ordered<b.ordered?1:a.ordered>b.ordered?-1:0}).forEach(function(o){var on=!!sel[o.id];
-   h+='<div class="it">'+ph(o)+'<div class="in"><div class="nm">'+o.name+'</div><div class="sp">'+spec(o)+'</div><div class="ord">수량 '+o.qty+'개 · 예약 '+md(o.ordered)+'</div><div class="cks" style="margin-top:8px">'+box(o,on,/^tmp/.test(o.id)?'저장 중…':(on?'선택됨':'선택'))+'</div></div></div>'});
+   h+='<div class="it">'+ph(o)+'<div class="in"><div class="nm">'+o.name+'</div><div class="sp">'+spec(o)+'</div><div class="ord">수량 '+o.qty+'개 · 예약 '+md(o.ordered)+'</div><div class="cks" style="margin-top:8px">'+(/^tmp/.test(o.id)?box(o,false,'선택').replace('class="ck ','class="ck wait '):box(o,on,on?'선택됨':'선택'))+'</div></div></div>'});
   if(!wait.length)h+='<div class="empty">예약된 제품이 없어요<br><br>손님이 미리 주문하면 [+ 예약하기]로 넣어 주세요</div>';
   var done=ords.filter(function(o){return o.status==='납품완료'}).sort(function(a,b){return a.delivered<b.delivered?1:a.delivered>b.delivered?-1:0}).slice(0,30);
   if(done.length){h+='<div class="sub"><span>납품 완료된 예약</span><span>'+done.length+'건</span></div>';done.forEach(function(o){h+='<div class="it dn">'+ph(o)+'<div class="in"><div class="nm">'+o.name+'</div><div class="sp">'+spec(o)+'</div><div class="ord">수량 '+o.qty+'개 · 예약 '+md(o.ordered)+' · 납품 '+md(o.delivered)+'</div>'+(D.who.admin?'<div class="cks" style="margin-top:8px">'+box(o,!!sel[o.id],sel[o.id]?'선택됨':'선택')+'</div>':'')+'</div></div>'})}
@@ -93,7 +93,7 @@ function render(barOnly){
  if(!barOnly)$('list').innerHTML=h;$('bar').innerHTML=bar;
 }
 function osig(){return myOrders().map(function(o){return o.code+'|'+o.qty+'|'+o.status+'|'+o.ordered}).sort().join(',')}
-function setOrders(d){var before=osig();if(d.items){D=d;pickClient()}else{var old=D.orders||[],used={};old.filter(function(t){return /^tmp/.test(t.id)}).forEach(function(t){var m=d.orders.filter(function(n){return !used[n.id]&&n.code===t.code&&+n.qty===+t.qty&&n.status==='예약'&&!old.some(function(x){return x.id===n.id})})[0];if(!m)return;used[m.id]=1;document.querySelectorAll('.ck[data-id="'+t.id+'"]').forEach(function(b){b.setAttribute('data-id',m.id);b.lastChild.textContent='선택'})});D.orders=d.orders}ls('d_'+K,D);sync(pending?'저장 중…':'');if(osig()!==before)render();else if(d.items)render(true)}
+function setOrders(d){var before=osig();if(d.items){D=d;pickClient()}else{var old=D.orders||[],used={};old.filter(function(t){return /^tmp/.test(t.id)}).forEach(function(t){var m=d.orders.filter(function(n){return !used[n.id]&&n.code===t.code&&+n.qty===+t.qty&&n.status==='예약'&&!old.some(function(x){return x.id===n.id})})[0];if(!m)return;used[m.id]=1;document.querySelectorAll('.ck[data-id="'+t.id+'"]').forEach(function(b){b.setAttribute('data-id',m.id);b.lastChild.textContent='선택';b.classList.remove('wait')})});D.orders=d.orders}ls('d_'+K,D);sync(pending?'저장 중…':'');if(osig()!==before)render();else if(d.items)render(true)}
 function myOrders(){return (D.orders||[]).filter(function(o){return o.client===client})}
 var pcat='ALL',pq=null;
 window.openPk=function(){pcat='ALL';rpk();$('pk').style.display='flex'};
@@ -104,7 +104,7 @@ function rpk(){var cs=(D.catalog||[]).filter(function(c){return (c.cl||[]).index
  $('pkb').innerHTML=cs.filter(function(c){return pcat==='ALL'||c.catEn===pcat}).map(function(c){return '<div class="it" data-c="'+c.code+'" onclick="pickProd(this.dataset.c)">'+ph(c)+'<div class="in"><div class="nm">'+c.name+'</div><div class="sp">'+spec(c)+'</div></div></div>'}).join('')||'<div class="empty">이 거래처에 납품한 제품이 없어요</div>'}
 window.pickProd=function(code){var c=(D.catalog||[]).filter(function(x){return x.code===code})[0];if(!c)return;pq={c:c,n:1};rq()};
 function rq(){var c=pq.c;$('mbox').innerHTML='<b>예약하기</b><div style="display:flex;gap:12px;margin-top:10px">'+ph(c)+'<div><div class="nm">'+c.name+'</div><div class="sp">'+spec(c)+'</div></div></div><div class="qty"><button onclick="setQ(-1)">−</button><b>'+pq.n+'</b><button onclick="setQ(1)">+</button></div><div class="row tot"><span>수량 '+pq.n+'개</span><span>'+won(c.price*pq.n)+'</span></div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="placeOrd()">예약하기</button></div>';$('modal').style.display='flex'}
-function gotOrd(t,o){D.orders=D.orders.map(function(x){return x.id===t.id?o:x});document.querySelectorAll('.ck[data-id="'+t.id+'"]').forEach(function(b){b.setAttribute('data-id',o.id);b.lastChild.textContent='선택'});ls('d_'+K,D);sync(pending?'저장 중…':'')}
+function gotOrd(t,o){D.orders=D.orders.map(function(x){return x.id===t.id?o:x});document.querySelectorAll('.ck[data-id="'+t.id+'"]').forEach(function(b){b.setAttribute('data-id',o.id);b.lastChild.textContent='선택';b.classList.remove('wait')});ls('d_'+K,D);sync(pending?'저장 중…':'')}
 window.setQ=function(d){pq.n=Math.max(1,Math.min(99,pq.n+d));rq()};
 window.placeOrd=function(){var c=pq.c,n=pq.n,tmp={id:'tmp'+Date.now(),client:client,cat:c.cat,catEn:c.catEn,code:c.code,name:c.name,metal:c.metal,size:c.size,price:c.price,photo:c.photo,qty:n,status:'예약',ordered:today(),delivered:''};
  D.orders=(D.orders||[]).concat([tmp]);closeM();closePk();page=4;sel={};render();window.scrollTo(0,0);sync('저장 중…');pending++;
