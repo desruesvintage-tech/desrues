@@ -2,6 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
+var APPV=3,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -101,14 +102,15 @@ function rpk(){var cs=D.catalog||[],cats=[];cs.forEach(function(c){if(cats.index
 window.pickProd=function(code){var c=(D.catalog||[]).filter(function(x){return x.code===code})[0];if(!c)return;pq={c:c,n:1};rq()};
 function rq(){var c=pq.c;$('mbox').innerHTML='<b>예약하기</b><div style="display:flex;gap:12px;margin-top:10px">'+ph(c)+'<div><div class="nm">'+c.name+'</div><div class="sp">'+spec(c)+'</div></div></div><div class="qty"><button onclick="setQ(-1)">−</button><b>'+pq.n+'</b><button onclick="setQ(1)">+</button></div><div class="row tot"><span>수량 '+pq.n+'개</span><span>'+won(c.price*pq.n)+'</span></div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="placeOrd()">예약하기</button></div>';$('modal').style.display='flex'}
 window.setQ=function(d){pq.n=Math.max(1,Math.min(99,pq.n+d));rq()};
-window.placeOrd=function(){var c=pq.c,n=pq.n;closeM();closePk();page=4;sel={};sync('저장 중…');pending++;
+window.placeOrd=function(){var c=pq.c,n=pq.n,tmp={id:'tmp'+Date.now(),client:client,cat:c.cat,catEn:c.catEn,code:c.code,name:c.name,metal:c.metal,size:c.size,price:c.price,photo:c.photo,qty:n,status:'예약',ordered:today(),delivered:''};
+ D.orders=(D.orders||[]).concat([tmp]);closeM();closePk();page=4;sel={};render();window.scrollTo(0,0);sync('저장 중…');pending++;
  fetch(API,{method:'POST',body:JSON.stringify({k:K,action:'order',code:c.code,qty:n,client:client})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);D=j.d;pickClient();ls('d_'+K,D);sync('');render();window.scrollTo(0,0)})
- .catch(function(){pending=Math.max(0,pending-1);sync('');alert('예약이 저장되지 않았어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
+ .catch(function(){pending=Math.max(0,pending-1);D.orders=D.orders.filter(function(o){return o.id!==tmp.id});sync('');render();alert('예약이 저장되지 않았어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
 window.askOrd=function(a){var so=myOrders().filter(function(o){return o.status==='예약'&&sel[o.id]});if(!so.length)return;var cl=D.clients.filter(function(c){return c.code===client})[0];
  $('mbox').innerHTML='<b>'+cl.name+'</b><div style="margin-top:4px">'+(a?'납품완료로 처리할까요? 판매완료 페이지로 들어가요.':'예약을 취소할까요?')+'</div><div class="list">'+so.map(function(o){return '<div class="row"><span>'+o.name+'</span><span>'+o.qty+'개</span></div>'}).join('')+'</div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="goOrd('+a+')">'+(a?'납품완료':'예약 취소')+'</button></div>';$('modal').style.display='flex'};
-window.goOrd=function(a){closeM();var ids=myOrders().filter(function(o){return o.status==='예약'&&sel[o.id]}).map(function(o){return o.id});sel={};sync('저장 중…');pending++;
+window.goOrd=function(a){closeM();var so=myOrders().filter(function(o){return o.status==='예약'&&sel[o.id]}),ids=so.map(function(o){return o.id});so.forEach(function(o){o.status=a?'납품완료':'취소';if(a)o.delivered=today()});sel={};render();sync('저장 중…');pending++;
  fetch(API,{method:'POST',body:JSON.stringify({k:K,ids:ids,action:a?'deliver':'cancelOrder'})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);D=j.d;pickClient();ls('d_'+K,D);sync('');render()})
- .catch(function(){pending=Math.max(0,pending-1);sync('');render();alert('저장이 안 됐어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
+ .catch(function(){pending=Math.max(0,pending-1);so.forEach(function(o){o.status='예약';o.delivered=''});sync('');render();alert('저장이 안 됐어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
 window.selAll=function(){var its=mine().filter(function(i){return i.status==='판매'});var on=its.every(function(i){return sel[i.id]});sel={};if(!on)its.forEach(function(i){sel[i.id]=1});render()};
 var ACT={1:['sell','판매완료로 옮길까요?','판매완료'],0:['unsell','판매를 취소하고 재고로 되돌릴까요?','판매 취소'],2:['settle','입금하신 제품을 정산할까요?','정산하기'],3:['unsettle','정산을 취소하고 판매완료로 되돌릴까요?','정산 취소']};
 window.ask=function(a){var s=selected();if(!s.length)return;var amt=sum(s),cl=D.clients.filter(function(c){return c.code===client})[0],t=ACT[a];
@@ -128,13 +130,15 @@ function load(){
  if(c&&c.clients){D=c;pickClient();render();sync('새로고침 중…')}
  fetch(API+'?api=data&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(j){
   if(!j.ok)throw new Error(j.e);
+  if(!alive)return;
+  if(j.d.appv&&+j.d.appv>APPV&&!window.__upg){window.__upg=1;alive=false;var sc=document.createElement('script');sc.src='../app.js?v='+j.d.appv;document.body.appendChild(sc);return}
   if(!pending){D=j.d;pickClient();ls('d_'+K,D);render()}
   sync('');
   fetch(API+'?api=photos&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(j2){if(j2.ok){photos=j2.p;ls('p_'+K,photos);render()}}).catch(function(){});
  }).catch(function(){sync('');if(!D)$('list').innerHTML='<div class="msg">연결이 안 돼요<br><br><button class="tab" onclick="location.reload()">다시 열기</button>'+(window.APPNAME?'<br><br><button class="tab" onclick="try{localStorage.removeItem(\'adminK\')}catch(e){}location.reload()">열쇠 다시 넣기</button>':'')+'</div>'});
 }
 load();
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&D&&!pending)load()});
+document.addEventListener('visibilitychange',function(){if(alive&&document.visibilityState==='visible'&&D&&!pending)load()});
 var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iphone|ipad|ipod/i.test(ua),dp=null;
 function gshow(h){$('gt').innerHTML=h;$('g').style.display='block'}
 $('gx').onclick=function(){$('g').style.display='none'};
