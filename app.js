@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=7,alive=true;
+var APPV=8,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -79,8 +79,9 @@ function render(barOnly){
    h+='<div class="it">'+ph(o)+'<div class="in"><div class="nm">'+o.name+'</div><div class="sp">'+spec(o)+'</div><div class="ord">수량 '+o.qty+'개 · 예약 '+md(o.ordered)+'</div><div class="cks" style="margin-top:8px">'+box(o,on,/^tmp/.test(o.id)?'저장 중…':(on?'선택됨':'선택'))+'</div></div></div>'});
   if(!wait.length)h+='<div class="empty">예약된 제품이 없어요<br><br>손님이 미리 주문하면 [+ 예약하기]로 넣어 주세요</div>';
   var done=ords.filter(function(o){return o.status==='납품완료'}).sort(function(a,b){return a.delivered<b.delivered?1:a.delivered>b.delivered?-1:0}).slice(0,30);
-  if(done.length){h+='<div class="sub"><span>납품 완료된 예약</span><span>'+done.length+'건</span></div>';done.forEach(function(o){h+='<div class="it dn">'+ph(o)+'<div class="in"><div class="nm">'+o.name+'</div><div class="sp">'+spec(o)+'</div><div class="ord">수량 '+o.qty+'개 · 예약 '+md(o.ordered)+' · 납품 '+md(o.delivered)+'</div></div></div>'})}
-  bar='<span>선택 '+so.length+'건</span><span class="btns"><button class="ghost" onclick="askOrd(0)" '+od+'>예약 취소</button>'+(D.who.admin?'<button onclick="askOrd(1)" '+od+'>납품완료</button>':'')+'</span>';
+  if(done.length){h+='<div class="sub"><span>납품 완료된 예약</span><span>'+done.length+'건</span></div>';done.forEach(function(o){h+='<div class="it dn">'+ph(o)+'<div class="in"><div class="nm">'+o.name+'</div><div class="sp">'+spec(o)+'</div><div class="ord">수량 '+o.qty+'개 · 예약 '+md(o.ordered)+' · 납품 '+md(o.delivered)+'</div>'+(D.who.admin?'<div class="cks" style="margin-top:8px">'+box(o,!!sel[o.id],sel[o.id]?'선택됨':'선택')+'</div>':'')+'</div></div>'})}
+  var sd=done.filter(function(o){return sel[o.id]});
+  bar=sd.length?'<span>납품완료 선택 '+sd.length+'건</span><span class="btns"><button class="ghost" onclick="askOrd(2)">납품 취소</button></span>':'<span>선택 '+so.length+'건</span><span class="btns"><button class="ghost" onclick="askOrd(0)" '+od+'>예약 취소</button>'+(D.who.admin?'<button onclick="askOrd(1)" '+od+'>납품완료</button>':'')+'</span>';
  } else {
   var dates=[];its.forEach(function(i){if(dates.indexOf(i.settled)<0)dates.push(i.settled)});dates.sort().reverse();
   dates.forEach(function(d){var u=its.filter(function(i){return i.settled===d}).sort(function(a,b){return (moved[b.id]||0)-(moved[a.id]||0)}),amt=sum(u);
@@ -92,7 +93,7 @@ function render(barOnly){
  if(!barOnly)$('list').innerHTML=h;$('bar').innerHTML=bar;
 }
 function osig(){return myOrders().map(function(o){return o.code+'|'+o.qty+'|'+o.status+'|'+o.ordered}).sort().join(',')}
-function setOrders(d){var before=osig();if(d.items){D=d;pickClient()}else{var old=D.orders||[],used={};old.filter(function(t){return /^tmp/.test(t.id)}).forEach(function(t){var m=d.orders.filter(function(n){return !used[n.id]&&n.code===t.code&&+n.qty===+t.qty&&n.status==='예약'&&!old.some(function(x){return x.id===n.id})})[0];if(!m)return;used[m.id]=1;document.querySelectorAll('.ck[data-id="'+t.id+'"]').forEach(function(b){b.setAttribute('data-id',m.id);b.lastChild.textContent='선택'})});D.orders=d.orders}ls('d_'+K,D);sync(pending?'저장 중…':'');if(osig()!==before)render()}
+function setOrders(d){var before=osig();if(d.items){D=d;pickClient()}else{var old=D.orders||[],used={};old.filter(function(t){return /^tmp/.test(t.id)}).forEach(function(t){var m=d.orders.filter(function(n){return !used[n.id]&&n.code===t.code&&+n.qty===+t.qty&&n.status==='예약'&&!old.some(function(x){return x.id===n.id})})[0];if(!m)return;used[m.id]=1;document.querySelectorAll('.ck[data-id="'+t.id+'"]').forEach(function(b){b.setAttribute('data-id',m.id);b.lastChild.textContent='선택'})});D.orders=d.orders}ls('d_'+K,D);sync(pending?'저장 중…':'');if(osig()!==before)render();else if(d.items)render(true)}
 function myOrders(){return (D.orders||[]).filter(function(o){return o.client===client})}
 var pcat='ALL',pq=null;
 window.openPk=function(){pcat='ALL';rpk();$('pk').style.display='flex'};
@@ -108,11 +109,12 @@ window.placeOrd=function(){var c=pq.c,n=pq.n,tmp={id:'tmp'+Date.now(),client:cli
  D.orders=(D.orders||[]).concat([tmp]);closeM();closePk();page=4;sel={};render();window.scrollTo(0,0);sync('저장 중…');pending++;
  fetch(API,{method:'POST',body:JSON.stringify({k:K,action:'order',code:c.code,qty:n,client:client})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);setOrders(j.d)})
  .catch(function(){pending=Math.max(0,pending-1);D.orders=D.orders.filter(function(o){return o.id!==tmp.id});sync('');render();alert('예약이 저장되지 않았어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
-window.askOrd=function(a){var so=myOrders().filter(function(o){return o.status==='예약'&&sel[o.id]});if(!so.length)return;var cl=D.clients.filter(function(c){return c.code===client})[0];
- $('mbox').innerHTML='<b>'+cl.name+'</b><div style="margin-top:4px">'+(a?'납품완료로 처리할까요? 예약주문 탭 아래 \'납품 완료된 예약\'으로 옮겨져요.':'예약을 취소할까요?')+'</div><div class="list">'+so.map(function(o){return '<div class="row"><span>'+o.name+'</span><span>'+o.qty+'개</span></div>'}).join('')+'</div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="goOrd('+a+')">'+(a?'납품완료':'예약 취소')+'</button></div>';$('modal').style.display='flex'};
-window.goOrd=function(a){closeM();var so=myOrders().filter(function(o){return o.status==='예약'&&sel[o.id]}),ids=so.map(function(o){return o.id});so.forEach(function(o){o.status=a?'납품완료':'취소';if(a)o.delivered=today()});sel={};render();sync('저장 중…');pending++;
- fetch(API,{method:'POST',body:JSON.stringify({k:K,ids:ids,action:a?'deliver':'cancelOrder'})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);setOrders(j.d)})
- .catch(function(){pending=Math.max(0,pending-1);so.forEach(function(o){o.status='예약';o.delivered=''});sync('');render();alert('저장이 안 됐어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
+window.askOrd=function(a){var so=myOrders().filter(function(o){return o.status===(a===2?'납품완료':'예약')&&sel[o.id]});if(!so.length)return;var cl=D.clients.filter(function(c){return c.code===client})[0];
+ $('mbox').innerHTML='<b>'+cl.name+'</b><div style="margin-top:4px">'+(a===2?'납품완료를 취소할까요? 다시 예약으로 돌아가고, 재고에 넣었던 제품은 재고에서 빠져요.':a?'납품완료로 처리할까요? 예약주문 탭 아래 \'납품 완료된 예약\'으로 옮겨져요.':'예약을 취소할까요?')+'</div><div class="list">'+so.map(function(o){return '<div class="row"><span>'+o.name+'</span><span>'+o.qty+'개</span></div>'}).join('')+'</div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="'+(a===1?'askStock()':'goOrd('+a+')')+'">'+(a===2?'납품 취소':a?'납품완료':'예약 취소')+'</button></div>';$('modal').style.display='flex'};
+window.askStock=function(){$('mbox').innerHTML='<b>재고에 포함시킬까요?</b><div style="margin-top:4px">예를 누르면 납품한 수량만큼 이 거래처 재고에 들어가요.</div><div class="btns"><button onclick="goOrd(1,0)">아니요</button><button class="ok" onclick="goOrd(1,1)">예</button></div>';$('modal').style.display='flex'};
+window.goOrd=function(a,stock){closeM();var from=a===2?'납품완료':'예약',so=myOrders().filter(function(o){return o.status===from&&sel[o.id]}),ids=so.map(function(o){return o.id});so.forEach(function(o){o._d=o.delivered;o.status=a===2?'예약':a?'납품완료':'취소';o.delivered=a===1?today():''});sel={};render();sync('저장 중…');pending++;
+ fetch(API,{method:'POST',body:JSON.stringify({k:K,ids:ids,action:a===2?'undeliver':a?'deliver':'cancelOrder',stock:!!stock})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);setOrders(j.d)})
+ .catch(function(e){pending=Math.max(0,pending-1);so.forEach(function(o){o.status=from;o.delivered=o._d||''});sync('');render();alert(e&&e.message&&!/fetch|network|JSON/i.test(e.message)?e.message:'저장이 안 됐어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
 window.selAll=function(){var its=mine().filter(function(i){return i.status==='판매'});var on=its.every(function(i){return sel[i.id]});sel={};if(!on)its.forEach(function(i){sel[i.id]=1});render()};
 var ACT={1:['sell','판매완료로 옮길까요?','판매완료'],0:['unsell','판매를 취소하고 재고로 되돌릴까요?','판매 취소'],2:['settle','입금하신 제품을 정산할까요?','정산하기'],3:['unsettle','정산을 취소하고 판매완료로 되돌릴까요?','정산 취소']};
 window.ask=function(a){var s=selected();if(!s.length)return;var amt=sum(s),cl=D.clients.filter(function(c){return c.code===client})[0],t=ACT[a];
