@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=12,alive=true;
+var APPV=13,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료',5:'배송중'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -55,7 +55,7 @@ function render(barOnly){
  var cl=D.clients.filter(function(c){return c.code===client})[0];$('cname').textContent=cl?cl.name:'';$('clients').innerHTML=D.clients.length>1?D.clients.map(function(c){return '<button class="'+(c.code===client?'a':'')+'" data-c="'+c.code+'" onclick="setClient(this.dataset.c)">'+c.name+'</button>'}).join(''):'';
  var all=mine();
  [1,2,3,5].forEach(function(p){var b=$('pg'+p),n=all.filter(function(i){return i.status===ST[p]}).length;b.className=page===p?'a':'';b.textContent={1:'재고 ',2:'판매완료 ',3:'정산완료 ',5:'배송중 '}[p]+n});
- var ords=myOrders(),wait=ords.filter(function(o){return o.status==='예약'});var useOrd=D.who.admin||client==='c4';$('pg4').style.display=useOrd?'':'none';if(!useOrd&&page===4)page=1;$('pg4').className=page===4?'a':'';$('pg4').textContent='예약주문 '+wait.reduce(function(a,o){return a+o.qty},0);
+ var ords=myOrders(),wait=ords.filter(function(o){return o.status==='예약'});var useOrd=true;$('pg4').style.display=useOrd?'':'none';if(!useOrd&&page===4)page=1;$('pg4').className=page===4?'a':'';$('pg4').textContent='예약주문 '+wait.reduce(function(a,o){return a+o.qty},0);
  var its=all.filter(function(i){return i.status===ST[page]}),s=selected(),dis=s.length?'':'disabled',h='',bar='';
  var cats=[];its.forEach(function(i){if(cats.indexOf(i.catEn)<0)cats.push(i.catEn)});
  $('tabs').innerHTML=page===1?['ALL'].concat(cats).map(function(c){return '<button class="tab '+(c===cat?'a':'')+'" data-c="'+c+'" onclick="setCat(this.dataset.c)">'+c+'<span class="n">'+(c==='ALL'?its.length:its.filter(function(i){return i.catEn===c}).length)+'점</span></button>'}).join(''):'';
