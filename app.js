@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=14,alive=true;
+var APPV=15,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료',5:'배송중'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -24,6 +24,7 @@ var CSS="*{box-sizing:border-box}body{margin:0;font-family:Jost,'Noto Sans KR',s
 ".pk{position:fixed;inset:0;background:#fff;z-index:9;display:none;flex-direction:column}.pk .hd{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #2b2724;font-size:12px;letter-spacing:.2em}.pk .hd button{font:inherit;font-size:20px;border:0;background:none;padding:0 6px;color:#111}.pk .bd{flex:1;overflow:auto;padding-bottom:30px}.pk .it{cursor:pointer}.qty{display:flex;align-items:center;justify-content:center;gap:18px;margin:14px 0}.qty button{font:inherit;width:44px;height:44px;font-size:22px;border:1px solid #111;background:#fff;color:#111}.qty b{font-size:22px;min-width:40px;text-align:center}.ord{font-size:11px;color:#111;font-weight:500}.dn{opacity:.55}"+
 ".foot{text-align:center;font-size:10px;letter-spacing:.3em;color:#a39b90;padding:18px 0 100px}.clients{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap}.clients button{font:inherit;font-size:12px;border:1px solid #2b2724;background:#fff;color:#2b2724;padding:6px 12px}.clients button.a{background:#111;color:#fff;border-color:#111}.sync{position:absolute;top:8px;right:12px;font-size:10px;color:#b9b2a8;letter-spacing:.1em}"+
 ".sl{margin-top:8px}.su{display:flex;align-items:center;gap:8px;margin-top:6px}.dt{font:inherit;font-size:12px;border:0;border-bottom:1px solid #2b2724;background:none;padding:2px 0;color:#2b2724;min-width:92px;text-align:left}.di{display:block;width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid #2b2724;margin-top:14px;background:#fff;color:#111}"+
+".vs{display:flex;gap:8px;margin-top:14px}.vs button{flex:1;font:inherit;padding:11px 6px;border:1px solid #2b2724;background:#fff;color:#2b2724}.vs button.a{background:#111;color:#fff;font-weight:500}.vh{text-align:center;font-size:12px;color:#7a736a;margin-top:8px}.modal .btns .ok:disabled{opacity:.35}"+
 "#g{position:fixed;left:0;right:0;bottom:0;background:#2b2724;color:#fff;padding:16px 16px calc(16px + env(safe-area-inset-bottom));font-size:15px;line-height:1.6;display:none;z-index:11}#g b{font-size:16px}#g button{font:inherit;border:0;padding:10px 18px;margin-top:8px}#g .x{position:absolute;right:8px;top:6px;background:none;color:#fff;font-size:24px;padding:4px 10px;margin:0}#g .i{background:#fff;color:#111;font-weight:600}";
 var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
 var fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Noto+Sans+KR:wght@400;500&display=swap';document.head.appendChild(fl);
@@ -115,12 +116,22 @@ window.closePk=function(){$('pk').style.display='none'};
 window.setPcat=function(c){pcat=c;rpk();$('pkb').scrollTop=0};
 function rpk(){var cs=(D.catalog||[]).filter(function(c){return (c.cl||[]).indexOf(client)>=0}),cats=[];cs.forEach(function(c){if(cats.indexOf(c.catEn)<0)cats.push(c.catEn)});
  $('pkt').innerHTML=['ALL'].concat(cats).map(function(c){return '<button class="tab '+(c===pcat?'a':'')+'" data-c="'+c+'" onclick="setPcat(this.dataset.c)">'+c+'</button>'}).join('');
- $('pkb').innerHTML=cs.filter(function(c){return pcat==='ALL'||c.catEn===pcat}).map(function(c){return '<div class="it" data-c="'+c.code+'" onclick="pickProd(this.dataset.c)">'+ph(c)+'<div class="in"><div class="nm">'+c.name+'</div><div class="sp">'+spec(c)+'</div></div></div>'}).join('')||'<div class="empty">이 거래처에 납품한 제품이 없어요</div>'}
-window.pickProd=function(code){var c=(D.catalog||[]).filter(function(x){return x.code===code})[0];if(!c)return;pq={c:c,n:1};rq()};
-function rq(){var c=pq.c;$('mbox').innerHTML='<b>예약하기</b><div style="display:flex;gap:12px;margin-top:10px">'+ph(c)+'<div><div class="nm">'+c.name+'</div><div class="sp">'+spec(c)+'</div></div></div><div class="qty"><button onclick="setQ(-1)">−</button><b>'+pq.n+'</b><button onclick="setQ(1)">+</button></div><div class="row tot"><span>수량 '+pq.n+'개</span><span>'+won(c.price*pq.n)+'</span></div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="placeOrd()">예약하기</button></div>';$('modal').style.display='flex'}
+ $('pkb').innerHTML=pkGroups(cs.filter(function(c){return pcat==='ALL'||c.catEn===pcat})).map(function(g){return '<div class="it" data-c="'+g.map(function(c){return c.code}).join(',')+'" onclick="pickProd(this.dataset.c)">'+ph(g[0])+'<div class="in"><div class="nm">'+g[0].name+'</div><div class="sp">'+gspec(g)+'</div></div></div>'}).join('')||'<div class="empty">이 거래처에 납품한 제품이 없어요</div>'}
+// 서촌(c5): 이름이 같고 골드·실버 두 가지인 제품은 한 줄로 묶고, 누르면 골드/실버를 고르게 함 (2026-12-26)
+var GM={'골드':1,'실버':2};
+function pkGroups(cs){if(client!=='c5')return cs.map(function(c){return [c]});var out=[],by={};
+ cs.forEach(function(c){var k=c.catEn+'|'+c.name,g=by[k];
+  if(g&&GM[c.metal]&&g.length===1&&g[0].metal!==c.metal){g.push(c);g.sort(function(a,b){return GM[a.metal]-GM[b.metal]});return}
+  g=[c];out.push(g);if(GM[c.metal]&&!by[k])by[k]=g});return out}
+function uniq(a){return a.filter(function(x,i){return x&&a.indexOf(x)===i})}
+function gspec(g){if(g.length<2)return spec(g[0]);var ps=uniq(g.map(function(c){return c.price})).sort(function(a,b){return a-b});return [g.map(function(c){return c.metal}).join('/'),uniq(g.map(function(c){return c.size})).join('/'),ps.map(won).join('~')].filter(Boolean).join(' · ')}
+window.pickProd=function(codes){var v=codes.split(',').map(function(code){return (D.catalog||[]).filter(function(x){return x.code===code})[0]}).filter(Boolean);if(!v.length)return;pq={v:v,c:v.length>1?null:v[0],n:1};rq()};
+window.setV=function(code){pq.c=pq.v.filter(function(c){return c.code===code})[0]||null;rq()};
+function rq(){var c=pq.c,f=c||pq.v[0],two=pq.v.length>1,sz=uniq(pq.v.map(function(x){return x.size})).length>1;
+ $('mbox').innerHTML='<b>예약하기</b><div style="display:flex;gap:12px;margin-top:10px">'+ph(f)+'<div><div class="nm">'+f.name+'</div><div class="sp">'+(c?spec(c):gspec(pq.v))+'</div></div></div>'+(two?'<div class="vs">'+pq.v.map(function(x){return '<button class="'+(x===c?'a':'')+'" data-c="'+x.code+'" onclick="setV(this.dataset.c)">'+x.metal+(sz&&x.size?' '+x.size:'')+'</button>'}).join('')+'</div>'+(c?'':'<div class="vh">골드·실버 중에 골라 주세요</div>'):'')+'<div class="qty"><button onclick="setQ(-1)">−</button><b>'+pq.n+'</b><button onclick="setQ(1)">+</button></div><div class="row tot"><span>수량 '+pq.n+'개</span><span>'+(c?won(c.price*pq.n):'')+'</span></div><div class="btns"><button onclick="closeM()">닫기</button><button class="ok" onclick="placeOrd()"'+(c?'':' disabled')+'>예약하기</button></div>';$('modal').style.display='flex'}
 function gotOrd(t,o){D.orders=D.orders.map(function(x){return x.id===t.id?o:x});document.querySelectorAll('.ck[data-id="'+t.id+'"]').forEach(function(b){b.setAttribute('data-id',o.id);b.lastChild.textContent='선택';b.classList.remove('wait')});ls('d_'+K,D);sync(pending?'저장 중…':'')}
 window.setQ=function(d){pq.n=Math.max(1,Math.min(99,pq.n+d));rq()};
-window.placeOrd=function(){var c=pq.c,n=pq.n,tmp={id:'tmp'+Date.now(),client:client,cat:c.cat,catEn:c.catEn,code:c.code,name:c.name,metal:c.metal,size:c.size,price:c.price,photo:c.photo,qty:n,status:'예약',ordered:today(),delivered:''};
+window.placeOrd=function(){if(!pq||!pq.c)return;var c=pq.c,n=pq.n,tmp={id:'tmp'+Date.now(),client:client,cat:c.cat,catEn:c.catEn,code:c.code,name:c.name,metal:c.metal,size:c.size,price:c.price,photo:c.photo,qty:n,status:'예약',ordered:today(),delivered:''};
  D.orders=(D.orders||[]).concat([tmp]);closeM();closePk();page=4;sel={};render();window.scrollTo(0,0);sync('저장 중…');pending++;
  fetch(API,{method:'POST',body:JSON.stringify({k:K,action:'order',code:c.code,qty:n,client:client,lite:1})}).then(function(r){return r.json()}).then(function(j){pending--;if(!j.ok)throw new Error(j.e);if(j.d.order)gotOrd(tmp,j.d.order);else setOrders(j.d)})
  .catch(function(){pending=Math.max(0,pending-1);D.orders=D.orders.filter(function(o){return o.id!==tmp.id});sync('');render();alert('예약이 저장되지 않았어요. 인터넷 연결을 확인하고 다시 해 주세요.')})};
