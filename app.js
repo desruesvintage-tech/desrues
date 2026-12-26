@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=15,alive=true;
+var APPV=16,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료',5:'배송중'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -117,9 +117,9 @@ window.setPcat=function(c){pcat=c;rpk();$('pkb').scrollTop=0};
 function rpk(){var cs=(D.catalog||[]).filter(function(c){return (c.cl||[]).indexOf(client)>=0}),cats=[];cs.forEach(function(c){if(cats.indexOf(c.catEn)<0)cats.push(c.catEn)});
  $('pkt').innerHTML=['ALL'].concat(cats).map(function(c){return '<button class="tab '+(c===pcat?'a':'')+'" data-c="'+c+'" onclick="setPcat(this.dataset.c)">'+c+'</button>'}).join('');
  $('pkb').innerHTML=pkGroups(cs.filter(function(c){return pcat==='ALL'||c.catEn===pcat})).map(function(g){return '<div class="it" data-c="'+g.map(function(c){return c.code}).join(',')+'" onclick="pickProd(this.dataset.c)">'+ph(g[0])+'<div class="in"><div class="nm">'+g[0].name+'</div><div class="sp">'+gspec(g)+'</div></div></div>'}).join('')||'<div class="empty">이 거래처에 납품한 제품이 없어요</div>'}
-// 서촌(c5): 이름이 같고 골드·실버 두 가지인 제품은 한 줄로 묶고, 누르면 골드/실버를 고르게 함 (2026-12-26)
+// 모든 거래처: 이름이 같고 골드·실버 두 가지인 제품은 한 줄로 묶고, 누르면 골드/실버를 고르게 함 (2026-12-26)
 var GM={'골드':1,'실버':2};
-function pkGroups(cs){if(client!=='c5')return cs.map(function(c){return [c]});var out=[],by={};
+function pkGroups(cs){var out=[],by={};
  cs.forEach(function(c){var k=c.catEn+'|'+c.name,g=by[k];
   if(g&&GM[c.metal]&&g.length===1&&g[0].metal!==c.metal){g.push(c);g.sort(function(a,b){return GM[a.metal]-GM[b.metal]});return}
   g=[c];out.push(g);if(GM[c.metal]&&!by[k])by[k]=g});return out}
