@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=16,alive=true;
+var APPV=17,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료',5:'배송중'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -68,7 +68,7 @@ function render(barOnly){
   if(!groups.length)h='<div class="empty">재고가 없어요</div>';
   bar='<span>선택 '+s.length+'점 · '+won(sum(s))+'</span><span class="btns">'+(D.who.admin&&s.length?'<button class="ghost" onclick="ask(5)">배송중으로</button>':'')+'<button onclick="ask(1)" '+dis+'>판매완료</button></span>';
  } else if(page===2){
-  its.sort(function(a,b){return (moved[b.id]||0)-(moved[a.id]||0)||(a.sold<b.sold?1:a.sold>b.sold?-1:0)});
+  its.sort(function(a,b){var x=a.sold||'',y=b.sold||'';return x<y?1:x>y?-1:(moved[b.id]||0)-(moved[a.id]||0)});
   var allOn=its.length&&its.every(function(i){return sel[i.id]});
   if(its.length)h='<div class="sub"><span>판매완료 '+its.length+'점 · '+won(sum(its))+'</span><button onclick="selAll()">'+(allOn?'선택 해제':'전체 선택')+'</button></div>';
   if(client==='c4'){var sg=[],sb={};its.forEach(function(i){if(!sb[i.code]){sb[i.code]=[];sg.push(i.code)}sb[i.code].push(i)});
