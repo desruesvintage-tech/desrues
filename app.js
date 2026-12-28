@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=17,alive=true;
+var APPV=18,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료',5:'배송중'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -63,6 +63,7 @@ function render(barOnly){
  if(page===1){
   var show=its.filter(function(i){return cat==='ALL'||i.catEn===cat}),groups=[],by={};
   show.forEach(function(i){if(!by[i.code]){by[i.code]=[];groups.push(i.code)}by[i.code].push(i)});
+  var g0=groups.slice(),nm0=g0.map(function(c){return by[c][0].name});groups.sort(function(a,b){var x=by[a][0],y=by[b][0];return x.price-y.price||cats.indexOf(x.catEn)-cats.indexOf(y.catEn)||nm0.indexOf(x.name)-nm0.indexOf(y.name)||g0.indexOf(a)-g0.indexOf(b)});
   groups.forEach(function(code){var u=by[code],f=u[0];
    h+='<div class="it">'+ph(f)+'<div class="in"><div class="nm">'+f.name+'</div><div class="sp">'+spec(f)+' · '+u.length+'점</div><div class="cks">'+u.map(function(i){return box(i,!!sel[i.id],sel[i.id]?'선택됨':'팔리면 선택')}).join('')+'</div></div></div>'});
   if(!groups.length)h='<div class="empty">재고가 없어요</div>';
