@@ -2,7 +2,7 @@
 var ua=navigator.userAgent;
 if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
 var API='https://script.google.com/macros/s/AKfycbxZPx72uB2Q1khekXAEFBf8dTv65UJueucivH2sM7bzINyksMab6MLyQgSMiO4grY_vsw/exec';
-var APPV=18,alive=true;
+var APPV=19,alive=true;
 var K=window.K,D=null,client=null,page=1,cat='ALL',photos={},sel={},pending=0;
 var ST={1:'재고',2:'판매',3:'정산완료',5:'배송중'};
 var moved=ls('m_'+K)||{};var APP=window.APPNAME||'DESRUES';
@@ -42,6 +42,8 @@ function sync(t){$('sync').textContent=t||''}
 function setPage(p){page=p;cat='ALL';sel={};render();window.scrollTo(0,0)}
 function pickClient(){if(!client||!D.clients.some(function(c){return c.code===client}))client=ls('c_'+K)||D.clients[0].code;if(!D.clients.some(function(c){return c.code===client}))client=D.clients[0].code}
 window.setClient=function(c){client=c;ls('c_'+K,c);cat='ALL';sel={};render();window.scrollTo(0,0)};
+function idn(x){x=String(x.id);return /^tmp/.test(x)?Infinity:+(x.replace(/^.*-/,'').replace(/\D/g,''))||0}
+function dsc(a,b){return a===b?0:a<b?1:-1}
 function mine(){return D.items.filter(function(i){return i.client===client})}
 window.pick=function(id){if(/^tmp/.test(id))return;if(sel[id])delete sel[id];else sel[id]=1;var on=!!sel[id],off=page===1?'팔리면 선택':'선택';document.querySelectorAll('.ck[data-id="'+id+'"]').forEach(function(b){b.className='ck'+(on?' on':'');b.firstChild.textContent=on?'✓':'';b.lastChild.textContent=on?'선택됨':off});render(true)};
 window.setCat=function(c){cat=c;render()};
@@ -69,7 +71,7 @@ function render(barOnly){
   if(!groups.length)h='<div class="empty">재고가 없어요</div>';
   bar='<span>선택 '+s.length+'점 · '+won(sum(s))+'</span><span class="btns">'+(D.who.admin&&s.length?'<button class="ghost" onclick="ask(5)">배송중으로</button>':'')+'<button onclick="ask(1)" '+dis+'>판매완료</button></span>';
  } else if(page===2){
-  its.sort(function(a,b){var x=a.sold||'',y=b.sold||'';return x<y?1:x>y?-1:(moved[b.id]||0)-(moved[a.id]||0)});
+  its.sort(function(a,b){var x=a.sold||'',y=b.sold||'';return dsc(x,y)||(moved[b.id]||0)-(moved[a.id]||0)});
   var allOn=its.length&&its.every(function(i){return sel[i.id]});
   if(its.length)h='<div class="sub"><span>판매완료 '+its.length+'점 · '+won(sum(its))+'</span><button onclick="selAll()">'+(allOn?'선택 해제':'전체 선택')+'</button></div>';
   if(client==='c4'){var sg=[],sb={};its.forEach(function(i){if(!sb[i.code]){sb[i.code]=[];sg.push(i.code)}sb[i.code].push(i)});
@@ -79,6 +81,7 @@ function render(barOnly){
   if(!its.length)h='<div class="empty">판매완료된 제품이 없어요</div>';
   bar='<span>선택 '+s.length+'점 · 입금 '+won(Math.round(sum(s)*0.7))+'</span><span class="btns"><button class="ghost" onclick="ask(0)" '+dis+'>판매 취소</button><button onclick="ask(2)" '+dis+'>정산하기</button></span>';
  } else if(page===5){
+  its.sort(function(a,b){return dsc(idn(a),idn(b))});
   var allOn5=its.length&&its.every(function(i){return sel[i.id]});
   if(its.length)h='<div class="sub"><span>배송중 '+its.length+'점 · '+won(sum(its))+'</span>'+(D.who.admin?'<button onclick="selAll()">'+(allOn5?'선택 해제':'전체 선택')+'</button>':'')+'</div>';
   var g5=[],b5={};its.forEach(function(i){if(!b5[i.code]){b5[i.code]=[];g5.push(i.code)}b5[i.code].push(i)});
@@ -89,18 +92,18 @@ function render(barOnly){
  } else if(page===4){
   var so=wait.filter(function(o){return sel[o.id]}),od=so.length?'':'disabled';
   h='<div class="sub"><span>예약 '+wait.length+'건 · '+wait.reduce(function(a,o){return a+o.qty},0)+'점</span><button onclick="openPk()">+ 예약하기</button></div>';
-  wait.slice().sort(function(a,b){return a.ordered<b.ordered?1:a.ordered>b.ordered?-1:0}).forEach(function(o){var on=!!sel[o.id];
+  wait.slice().sort(function(a,b){return dsc(a.ordered,b.ordered)||dsc(idn(a),idn(b))}).forEach(function(o){var on=!!sel[o.id];
    h+='<div class="it">'+ph(o)+'<div class="in"><div class="nm">'+o.name+'</div><div class="sp">'+spec(o)+'</div><div class="ord">수량 '+o.qty+'개 · 예약 '+md(o.ordered)+'</div><div class="cks" style="margin-top:8px">'+(/^tmp/.test(o.id)?box(o,false,'선택').replace('class="ck ','class="ck wait '):box(o,on,on?'선택됨':'선택'))+'</div></div></div>'});
   if(!wait.length)h+='<div class="empty">예약된 제품이 없어요<br><br>손님이 미리 주문하면 [+ 예약하기]로 넣어 주세요</div>';
-  var shp=ords.filter(function(o){return o.status==='배송중'}).sort(function(a,b){return a.ordered<b.ordered?1:a.ordered>b.ordered?-1:0});
+  var shp=ords.filter(function(o){return o.status==='배송중'}).sort(function(a,b){return dsc(a.ordered,b.ordered)||dsc(idn(a),idn(b))});
   if(shp.length){h+='<div class="sub"><span>배송 중인 예약</span><span>'+shp.length+'건 · '+shp.reduce(function(a,o){return a+o.qty},0)+'점</span></div>';shp.forEach(function(o){h+='<div class="it">'+ph(o)+'<div class="in"><div class="nm">'+o.name+'</div><div class="sp">'+spec(o)+'</div><div class="ord">수량 '+o.qty+'개 · 예약 '+md(o.ordered)+' · 배송중</div>'+(D.who.admin?'<div class="cks" style="margin-top:8px">'+box(o,!!sel[o.id],sel[o.id]?'선택됨':'선택')+'</div>':'')+'</div></div>'})}
-  var done=ords.filter(function(o){return o.status==='납품완료'}).sort(function(a,b){return a.delivered<b.delivered?1:a.delivered>b.delivered?-1:0}).slice(0,30);
+  var done=ords.filter(function(o){return o.status==='납품완료'}).sort(function(a,b){return dsc(a.delivered,b.delivered)||dsc(a.ordered,b.ordered)||dsc(idn(a),idn(b))}).slice(0,30);
   if(done.length){h+='<div class="sub"><span>납품 완료된 예약</span><span>'+done.length+'건</span></div>';done.forEach(function(o){h+='<div class="it dn">'+ph(o)+'<div class="in"><div class="nm">'+o.name+'</div><div class="sp">'+spec(o)+'</div><div class="ord">수량 '+o.qty+'개 · 예약 '+md(o.ordered)+' · 납품 '+md(o.delivered)+'</div>'+(D.who.admin?'<div class="cks" style="margin-top:8px">'+box(o,!!sel[o.id],sel[o.id]?'선택됨':'선택')+'</div>':'')+'</div></div>'})}
   var sd=done.filter(function(o){return sel[o.id]}),ss=shp.filter(function(o){return sel[o.id]});
   bar=sd.length?'<span>납품완료 선택 '+sd.length+'건</span><span class="btns"><button class="ghost" onclick="askOrd(2)">납품 취소</button></span>':ss.length?'<span>배송중 선택 '+ss.length+'건</span><span class="btns"><button class="ghost" onclick="askOrd(4)">배송 취소</button><button onclick="askOrd(5)">납품완료</button></span>':'<span>선택 '+so.length+'건</span><span class="btns"><button class="ghost" onclick="askOrd(0)" '+od+'>예약 취소</button>'+(D.who.admin?'<button class="ghost" onclick="askOrd(3)" '+od+'>배송중으로</button><button onclick="askOrd(1)" '+od+'>납품완료</button>':'')+'</span>';
  } else {
   var dates=[];its.forEach(function(i){if(dates.indexOf(i.settled)<0)dates.push(i.settled)});dates.sort().reverse();
-  dates.forEach(function(d){var u=its.filter(function(i){return i.settled===d}).sort(function(a,b){return (moved[b.id]||0)-(moved[a.id]||0)}),amt=sum(u);
+  dates.forEach(function(d){var u=its.filter(function(i){return i.settled===d}).sort(function(a,b){return dsc(a.sold||'',b.sold||'')||(moved[b.id]||0)-(moved[a.id]||0)}),amt=sum(u);
    h+='<div class="sub"><span>'+d.replace(/-/g,'.')+' 정산 · '+u.length+'점</span><span>'+won(amt)+' · 입금 '+won(Math.round(amt*0.7))+'</span></div>';
    u.forEach(function(i){h+=row(i,' · 판매 '+md(i.sold),'선택')})});
   if(!dates.length)h='<div class="empty">아직 정산된 제품이 없어요</div>';
